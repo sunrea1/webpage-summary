@@ -1,0 +1,65 @@
+name: Build & Publish Extension
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        # The upstream lockfile resolves packages from npmmirror; use the
+        # official npm registry on GitHub runners instead.
+        run: npm ci --registry=https://registry.npmjs.org --replace-registry-host=always
+
+      - name: Build extension
+        run: npm run build        # output: .output/chrome-mv3
+
+      - name: Restore signing key
+        env:
+          CRX_KEY: ${{ secrets.CRX_KEY }}
+        run: |
+          test -n "$CRX_KEY"
+          mkdir -p .keys
+          printf '%s' "$CRX_KEY" | base64 -d > .keys/key.pem
+
+      - name: Pack CRX and generate install site
+        env:
+          CRX_KEY_PATH: .keys/key.pem
+        run: |
+          npm install --no-save --no-package-lock crx@5
+          node scripts/pack-site.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
