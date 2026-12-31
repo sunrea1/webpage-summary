@@ -46,9 +46,12 @@
     --webpage-summary-panel-right: calc(4 * var(--webpage-summary-panel-srem));
   }
 
-  /* Rendered markdown must wrap/scroll inside the panel, never widen it. */
-  table {
+  /* Rendered markdown must wrap/scroll inside the panel, never widen it.
+     Scope table layout tweaks to `.prose` so the Typography plugin styles
+     (borders, padding, header row) still apply to markdown tables. */
+  .prose table {
     display: block;
+    width: max-content;
     max-width: 100%;
     overflow-x: auto;
   }
