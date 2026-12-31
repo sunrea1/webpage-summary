@@ -1,4 +1,5 @@
 import { createShadowRootUi } from '#imports';
+import { browser } from 'wxt/browser';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 
 // WXT resets :host with all: initial !important. These shadow-local overrides
@@ -83,8 +84,18 @@ export async function mountProtectedContentUi<T>(
     append: 'last',
     zIndex: 2147483647,
     css: HOST_PROTECTION_CSS,
-    onMount(container, _shadow, shadowHost) {
+    onMount(container, shadow, shadowHost) {
       shadowHost.id = options.id;
+      // Markdown/UI use Noto Sans SC (Source Han Sans). Its split woff2 subsets
+      // live in /fonts and are loaded on demand; link the stylesheet inside the
+      // shadow root so the relative font URLs resolve against the extension.
+      if (!shadow.querySelector('link[data-webpage-summary-fonts]')) {
+        const fontLink = document.createElement('link');
+        fontLink.rel = 'stylesheet';
+        fontLink.href = browser.runtime.getURL('/fonts/noto-sans-sc.css');
+        fontLink.dataset.webpageSummaryFonts = 'true';
+        shadow.appendChild(fontLink);
+      }
       // The parser can append body after an early mount. Keep our stacking
       // context last and recover the same host if page code removes it.
       hostObserver?.disconnect();

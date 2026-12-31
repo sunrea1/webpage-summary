@@ -30,7 +30,7 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ['icon/*', '*.svg', '*.png'],
+        resources: ['icon/*', '*.svg', '*.png', 'fonts/*'],
         matches: ['<all_urls>'],
       },
     ],
